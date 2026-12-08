@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Birthday Surprise</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=IM+Fell+English:ital@0;1&family=Jost:wght@400;600;700&family=Lilita+One&family=Patrick+Hand&family=Playfair+Display:ital,wght@0,600;1,500&family=Reenie+Beanie&family=Sacramento&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Jost', sans-serif;
+    background: #ded8cc;
+    color: #1f1b1d;
+  }
+
+  .screen {
+    position: fixed;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+    opacity: 0;
+    transition: opacity 0.45s ease;
+  }
+  .screen.active {
+    display: flex;
+    opacity: 1;
+  }
+
+  /* Backgrounds matching the video */
+  .bg-cream {
+    background: radial-gradient(circle at center, #ece7dd 0%, #d6cfc2 100%);
+  }
+  .bg-softgray {
+    background: radial-gradient(circle at center, #eef0f2 0%, #dcdfe3 100%);
+  }
+  .bg-gingham {
+    background-color: #fbe6ed;
+    background-image:
+      linear-gradient(90deg, rgba(243, 181, 202, 0.52) 50%, transparent 50%),
+      linear-gradient(rgba(243, 181, 202, 0.52) 50%, transparent 50%);
+    background-size: 56px 56px;
+  }
+
+  /* Typography */
+  .main-heading {
+    font-family: 'Jost', sans-serif;
+    font-weight: 700;
+    font-size: clamp(1.9rem, 5vw, 3.2rem);
+    letter-spacing: 1.5px;
+    color: #181617;
+    margin-bottom: 16px;
+  }
+
+  /* Pink Pill Buttons */
+  .btn-group {
+    display: flex;
+    gap: 24px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .pink-pill {
+    background: linear-gradient(180deg, #eba0b4 0%, #df859d 100%);
+    color: #fff6f8;
+    border: 3px solid #f6ccd7;
+    box-shadow: 0 6px 14px rgba(175, 86, 112, 0.25), inset 0 2px 4px rgba(255,255,255,0.45);
+    border-radius: 999px;
+    padding: 10px 36px;
+    font-family: 'Lilita One', cursive;
+    font-size: clamp(1.25rem, 3vw, 1.7rem);
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+  .pink-pill:hover { transform: scale(1.06); }
+  .pink-pill:active { transform: scale(0.96); }
+
+  .back-pill {
+    background: rgba(235, 232, 226, 0.92);
+    color: #4a4542;
+    border: 1.5px solid #c9c2b8;
+    border-radius: 999px;
+    padding: 6px 22px;
+    font-family: 'Jost', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.08);
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+  .back-pill:hover { background: #fff; transform: scale(1.04); }
+
+  /* Floating Animation */
+  @keyframes floatSlow {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-7px); }
+  }
+  .float-anim { animation: floatSlow 3.2s ease-in-out infinite; }
+
+  /* Screen 3: Package Stage */
+  .pkg-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3.1rem);
+    color: #2b2125;
+    margin-bottom: 18px;
+  }
+  .pkg-stage {
+    position: relative;
+    width: min(460px, 90vw);
+    height: 230px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .parcel-lid {
+    position: absolute;
+    width: 220px;
+    height: 205px;
+    z-index: 5;
+    cursor: pointer;
+    transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    filter: drop-shadow(0 12px 18px rgba(70, 42, 24, 0.24));
+  }
+  .pkg-stage.opened .parcel-lid {
+    transform: translateX(-115px) rotate(-2deg);
+  }
+  .parcel-tray {
+    position: absolute;
+    width: 215px;
+    height: 195px;
+    background: #8d6847;
+    border: 6px solid #b58d67;
+    border-radius: 8px;
+    box-shadow: inset 0 8px 18px rgba(0,0,0,0.35), 0 10px 20px rgba(0,0,0,0.12);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 6px;
+    padding: 10px;
+    transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .pkg-stage.opened .parcel-tray {
+    transform: translateX(95px);
+  }
+  .tray-item {
+    background: rgba(255, 248, 240, 0.92);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    padding: 4px;
+  }
+  .tray-item:hover {
+    transform: scale(1.08);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  }
+  .tray-item.cake-slot {
+    grid-row: span 2;
+  }
+  .click-hint {
+    margin-top: 22px;
+    font-family: 'Jost', sans-serif;
+    font-size: 1.15rem;
+    text-decoration: underline;
+    color: #2b2125;
+    cursor: pointer;
+  }
+
+  /* Screen 4: Parchment Scroll */
+  .scroll-box {
+    position: relative;
+    width: min(740px, 92vw);
+    max-height: 82vh;
+    background: linear-gradient(180deg, #dec188 0%, #d5b475 50%, #c9a461 100%);
+    border-radius: 18px;
+    padding: 28px 34px 22px;
+    box-shadow: 0 16px 36px rgba(68, 46, 16, 0.28), inset 0 0 35px rgba(139, 98, 36, 0.35);
+    border-top: 10px solid #bfa065;
+    border-bottom: 10px solid #bfa065;
+    overflow-y: auto;
+  }
+  .scroll-text {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: clamp(1.05rem, 2.3vw, 1.38rem);
+    line-height: 1.52;
+    color: #3a2914;
+    text-align: left;
+    margin-bottom: 18px;
+  }
+
+  /* Screen 5: Penguin Cake */
+  .hb-red {
+    font-family: 'Lilita One', cursive;
+    font-size: clamp(2.2rem, 6vw, 3.6rem);
+    color: #d92b2b;
+    line-height: 1.02;
+    letter-spacing: 1px;
+    text-shadow: 2px 3px 0px rgba(0,0,0,0.08);
+  }
+
+  /* Screen 6: Handwriting Blessing */
+  .handwrite-wrap {
+    max-width: 720px;
+    width: 90vw;
+    min-height: 180px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 24px;
+  }
+  .handwrite-text {
+    font-family: 'Reenie Beanie', cursive;
+    font-size: clamp(2.1rem, 5.2vw, 3.4rem);
+    color: #23201e;
+    line-height: 1.25;
+  }
+
+  /* Screen 7: Two Kitten Gifts */
+  .kitten-gifts-row {
+    display: flex;
+    gap: clamp(24px, 7vw, 72px);
+    margin: 22px 0;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .kitten-gift-card {
+    cursor: pointer;
+    transition: transform 0.25s ease;
+  }
+  .kitten-gift-card:hover {
+    transform: translateY(-8px) scale(1.04);
+  }
+
+  /* Screen 8 & 9: Polaroid Screens */
+  .polaroid-stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+  .polaroid-frame {
+    background: #fcfaf7;
+    padding: 16px 16px 22px;
+    width: min(320px, 82vw);
+    border-radius: 4px;
+    box-shadow: 0 14px 30px rgba(0,0,0,0.16);
+    transform: rotate(-1deg);
+  }
+  .polaroid-frame img {
+    width: 100%;
+    height: 230px;
+    object-fit: cover;
+    background: #e9dfe3;
+    display: block;
+  }
+  .polaroid-caption {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 1.05rem;
+    color: #3d3337;
+    margin-top: 14px;
+    line-height: 1.38;
+  }
+  .side-wish-text {
+    font-family: 'IM Fell English', serif;
+    font-size: clamp(2rem, 4.5vw, 3rem);
+    color: #3a2e32;
+    line-height: 1.05;
+  }
+
+  /* Screen 10: Final Bears Screen */
+  .annoy-title {
+    font-family: 'IM Fell English', serif;
+    font-size: clamp(1.8rem, 4.8vw, 3.1rem);
+    color: #9e2a2b;
+    letter-spacing: 1px;
+  }
+  .annoy-sub {
+    font-family: 'Sacramento', cursive;
+    font-size: clamp(2.3rem, 5.8vw, 3.8rem);
+    color: #b53436;
+    min-height: 64px;
+    margin-top: -6px;
+  }
+
+  /* Corner Doodles */
+  .doodle-bl { position: fixed; bottom: 10px; left: 14px; pointer-events: none; }
+  .doodle-br { position: fixed; bottom: 10px; right: 14px; pointer-events: none; }
+  .doodle-tl { position: fixed; top: 14px; left: 18px; pointer-events: none; }
+  .doodle-tr { position: fixed; top: 14px; right: 18px; pointer-events: none; }
+
+  /* Subtle step bar when all gifts explored */
+  .floating-next {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    background: #df859d;
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    padding: 9px 20px;
+    font-family: 'Jost', sans-serif;
+    font-weight: 600;
+    font-size: 0.92rem;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.16);
+    z-index: 20;
+  }
+</style>
+</head>
+<body>
+
+  <!-- Optional Background Music: apni mp3 file ka naam 'song.mp3' rakh kar same folder mein daal sakte ho -->
+  <audio id="bgMusic" loop>
+    <source src="song.mp3" type="audio/mpeg">
+  </audio>
+
+  <!-- SCREEN 1: PLS ACCEPT THE GIFT -->
+  <section id="s1" class="screen bg-cream active">
+    <h1 class="main-heading">PLS ACCEPT THE GIFT</h1>
+    <div class="float-anim">
+      <!-- Cute Cat with Pink Bow & Bouquet -->
+      <svg width="210" height="210" viewBox="0 0 220 220">
+        <!-- Cat Head -->
+        <polygon points="52,78 44,26 92,56" fill="#7c736b"/>
+        <polygon points="56,72 51,37 84,58" fill="#e8b7c2"/>
+        <polygon points="168,78 176,26 128,56" fill="#5e5650"/>
+        <polygon points="164,72 169,37 136,58" fill="#e8b7c2"/>
+        <ellipse cx="110" cy="108" rx="64" ry="56" fill="#e8e3dc"/>
+        <!-- Tabby Patches -->
+        <path d="M48,96 Q68,55 106,62 Q92,98 48,104 Z" fill="#6f665f"/>
+        <path d="M172,96 Q152,55 114,62 Q128,98 172,104 Z" fill="#5a524c"/>
+        <!-- Pink Bow on Right Ear -->
+        <g transform="translate(148,46) rotate(22)">
+          <polygon points="0,0 -22,-14 -18,14" fill="#e6a1b5" stroke="#8a5666" stroke-width="2"/>
+          <polygon points="0,0 22,-14 18,14" fill="#e6a1b5" stroke="#8a5666" stroke-width="2"/>
+          <circle cx="0" cy="0" r="6" fill="#d47d96" stroke="#8a5666" stroke-width="2"/>
+        </g>
+        <!-- Big Cute Eyes -->
+        <circle cx="84" cy="106" r="14" fill="#231c18"/>
+        <circle cx="80" cy="101" r="4.5" fill="#ffffff"/>
+        <circle cx="136" cy="106" r="14" fill="#231c18"/>
+        <circle cx="132" cy="101" r="4.5" fill="#ffffff"/>
+        <!-- Nose & Cute Tongue -->
+        <polygon points="105,121 115,121 110,127" fill="#d98296"/>
+        <path d="M98,130 Q110,138 122,130" fill="none" stroke="#4a3c36" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M104,133 Q110,147 116,133 Z" fill="#e57c93"/>
+        <!-- Body -->
+        <ellipse cx="110" cy="182" rx="46" ry="34" fill="#e8e3dc"/>
+        <!-- Bouquet in Paw -->
+        <g transform="translate(46,125) rotate(-18)">
+          <polygon points="18,35 48,35 33,82" fill="#d7b999" stroke="#8f7254" stroke-width="2"/>
+          <circle cx="22" cy="28" r="10" fill="#f29cb3"/>
+          <circle cx="35" cy="22" r="11" fill="#fbd277"/>
+          <circle cx="46" cy="30" r="10" fill="#f48fb1"/>
+          <circle cx="32" cy="34" r="9" fill="#ffffff"/>
+        </g>
+      </svg>
+    </div>
+    <div class="btn-group">
+      <button class="pink-pill" onclick="acceptGift()">YES</button>
+      <button class="pink-pill" onclick="go('s2')">NO</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 2: HOW DARE YOU! -->
+  <section id="s2" class="screen bg-cream">
+    <h1 class="main-heading">HOW DARE YOU!</h1>
+    <div class="float-anim">
+      <svg width="210" height="210" viewBox="0 0 220 220">
+        <polygon points="52,78 44,26 92,56" fill="#7c736b"/>
+        <polygon points="56,72 51,37 84,58" fill="#e8b7c2"/>
+        <polygon points="168,78 176,26 128,56" fill="#5e5650"/>
+        <polygon points="164,72 169,37 136,58" fill="#e8b7c2"/>
+        <ellipse cx="110" cy="108" rx="64" ry="56" fill="#e8e3dc"/>
+        <path d="M48,96 Q68,55 106,62 Q92,98 48,104 Z" fill="#6f665f"/>
+        <path d="M172,96 Q152,55 114,62 Q128,98 172,104 Z" fill="#5a524c"/>
+        <g transform="translate(148,46) rotate(22)">
+          <polygon points="0,0 -22,-14 -18,14" fill="#e6a1b5" stroke="#8a5666" stroke-width="2"/>
+          <polygon points="0,0 22,-14 18,14" fill="#e6a1b5" stroke="#8a5666" stroke-width="2"/>
+          <circle cx="0" cy="0" r="6" fill="#d47d96" stroke="#8a5666" stroke-width="2"/>
+        </g>
+        <!-- Angry Eyebrows -->
+        <line x1="68" y1="88" x2="96" y2="96" stroke="#2c221e" stroke-width="4" stroke-linecap="round"/>
+        <line x1="152" y1="88" x2="124" y2="96" stroke="#2c221e" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="84" cy="107" r="13" fill="#231c18"/>
+        <circle cx="80" cy="102" r="4" fill="#ffffff"/>
+        <circle cx="136" cy="107" r="13" fill="#231c18"/>
+        <circle cx="132" cy="102" r="4" fill="#ffffff"/>
+        <polygon points="105,121 115,121 110,127" fill="#d98296"/>
+        <path d="M98,133 Q110,126 122,133" fill="none" stroke="#4a3c36" stroke-width="2.5" stroke-linecap="round"/>
+        <ellipse cx="110" cy="182" rx="46" ry="34" fill="#e8e3dc"/>
+        <!-- Toy Blaster Pointing Forward -->
+        <g transform="translate(46,136)">
+          <rect x="0" y="6" width="38" height="20" rx="5" fill="#4b5563"/>
+          <circle cx="10" cy="16" r="8" fill="#1f2937" stroke="#9ca3af" stroke-width="3"/>
+          <rect x="22" y="22" width="12" height="20" rx="3" fill="#374151"/>
+        </g>
+      </svg>
+    </div>
+    <div class="btn-group">
+      <button class="pink-pill" onclick="go('s1')">TRY AGAIN</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 3: YOU'VE A PACKAGE! -->
+  <section id="s3" class="screen bg-gingham">
+    <h2 class="pkg-title">You've a package<span style="color:#d65c7a;">!</span></h2>
+
+    <div id="pkgStage" class="pkg-stage">
+      <!-- Inside Tray with 3 Clickable Surprises -->
+      <div class="parcel-tray">
+        <!-- Item 1: Scroll -->
+        <div class="tray-item" onclick="openPkgItem('s4')" title="Open Scroll">
+          <svg width="64" height="58" viewBox="0 0 80 70">
+            <rect x="14" y="12" width="52" height="46" rx="6" fill="#dfc086" stroke="#9c783e" stroke-width="2.5"/>
+            <line x1="24" y1="26" x2="56" y2="26" stroke="#7c5c2b" stroke-width="2.5"/>
+            <line x1="24" y1="36" x2="56" y2="36" stroke="#7c5c2b" stroke-width="2.5"/>
+            <line x1="24" y1="46" x2="44" y2="46" stroke="#7c5c2b" stroke-width="2.5"/>
+          </svg>
+        </div>
+
+        <!-- Item 2: Strawberry Birthday Cake -->
+        <div class="tray-item cake-slot" onclick="openPkgItem('s5')" title="Open Cake">
+          <svg width="86" height="120" viewBox="0 0 100 130">
+            <ellipse cx="50" cy="112" rx="42" ry="10" fill="#e5d4c0"/>
+            <rect x="16" y="64" width="68" height="44" rx="10" fill="#f7e6d4" stroke="#c89f7c" stroke-width="2"/>
+            <path d="M16,74 Q28,88 38,74 Q50,90 62,74 Q74,88 84,74 L84,64 L16,64 Z" fill="#fff"/>
+            <circle cx="34" cy="58" r="8" fill="#e03131"/>
+            <circle cx="52" cy="55" r="9" fill="#e03131"/>
+            <circle cx="68" cy="59" r="8" fill="#e03131"/>
+            <rect x="47" y="34" width="6" height="16" fill="#ffd43b"/>
+            <ellipse cx="50" cy="28" rx="4" ry="7" fill="#ff922b"/>
+          </svg>
+        </div>
+
+        <!-- Item 3: Love Letter Envelope -->
+        <div class="tray-item" onclick="openPkgItem('s6')" title="Open Note">
+          <svg width="68" height="58" viewBox="0 0 84 68">
+            <rect x="8" y="12" width="68" height="46" rx="5" fill="#fffdf9" stroke="#c7b299" stroke-width="2.5"/>
+            <polyline points="8,14 42,40 76,14" fill="none" stroke="#c7b299" stroke-width="2.5"/>
+            <path d="M42,43 C36,36 30,41 42,50 C54,41 48,36 42,43 Z" fill="#e03131"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Kraft Box Cover that slides open -->
+      <div class="parcel-lid" onclick="togglePackage()">
+        <svg width="220" height="205" viewBox="0 0 220 205">
+          <rect x="4" y="4" width="212" height="197" rx="6" fill="#cbb089" stroke="#9e8158" stroke-width="3"/>
+          <!-- Ribbon Horizontal & Vertical -->
+          <rect x="0" y="92" width="220" height="20" fill="#6e4b32"/>
+          <rect x="100" y="0" width="20" height="205" fill="#6e4b32"/>
+          <!-- Center Bow -->
+          <path d="M110,102 C75,65 55,95 106,104" fill="#825a3c" stroke="#4f331f" stroke-width="2"/>
+          <path d="M110,102 C145,65 165,95 114,104" fill="#825a3c" stroke="#4f331f" stroke-width="2"/>
+          <path d="M110,104 L82,144 L94,148 L110,112 L126,148 L138,144 Z" fill="#6e4b32"/>
+          <circle cx="110" cy="102" r="9" fill="#593a24"/>
+        </svg>
+      </div>
+    </div>
+
+    <p class="click-hint" onclick="togglePackage()">Click items to open</p>
+
+    <!-- Bunny & Cupcake Corner Doodles -->
+    <svg class="doodle-bl" width="110" height="110" viewBox="0 0 120 120">
+      <ellipse cx="38" cy="36" rx="11" ry="30" transform="rotate(-15 38 36)" fill="#fff" stroke="#7c8594" stroke-width="2.5"/>
+      <ellipse cx="74" cy="36" rx="11" ry="30" transform="rotate(15 74 36)" fill="#fff" stroke="#7c8594" stroke-width="2.5"/>
+      <circle cx="56" cy="82" r="34" fill="#fff" stroke="#7c8594" stroke-width="2.5"/>
+      <circle cx="44" cy="78" r="4" fill="#3b4252"/>
+      <circle cx="68" cy="78" r="4" fill="#3b4252"/>
+      <circle cx="56" cy="86" r="3.5" fill="#f28ca6"/>
+    </svg>
+    <svg class="doodle-br" width="90" height="100" viewBox="0 0 100 110">
+      <polygon points="24,62 76,62 68,98 32,98" fill="#f3c6d3" stroke="#b57c8d" stroke-width="2"/>
+      <path d="M20,62 Q50,26 80,62 Z" fill="#fffdf7" stroke="#d4c4b0" stroke-width="2"/>
+      <rect x="47" y="18" width="6" height="16" fill="#ffd43b"/>
+      <ellipse cx="50" cy="13" rx="4" ry="6" fill="#ff922b"/>
+    </svg>
+
+    <button id="toKittenGiftsBtn" class="floating-next" style="display:none;" onclick="go('s7')">Next Surprise →</button>
+  </section>
+
+  <!-- SCREEN 4: PARCHMENT SCROLL LETTER -->
+  <section id="s4" class="screen bg-gingham">
+    <div class="scroll-box">
+      <p class="scroll-text">
+        Happy Birthday.<br><br>
+        I know we didn't talk much face to face at school, but I noticed everything and always cared in my own way. Even though we didn't talk every day, whenever we talked at night, we spent hours talking, and those moments truly meant a lot to me. You always motivated me, helped me, and stood by me when I needed support. Our talks, gossip, and shared moments are very special to me. You are a simple, humble, and kind-hearted girl. I truly pray that you achieve all your dreams and become very successful in life. Thank you for being you, and thank you for everything.
+      </p>
+      <button class="back-pill" onclick="go('s3')">Back</button>
+    </div>
+
+    <svg class="doodle-br" width="95" height="110" viewBox="0 0 100 115">
+      <rect x="18" y="68" width="64" height="34" rx="5" fill="#74a9d8" stroke="#3b6998" stroke-width="2"/>
+      <rect x="26" y="42" width="48" height="26" rx="5" fill="#9bc4e8" stroke="#3b6998" stroke-width="2"/>
+      <text x="50" y="88" text-anchor="middle" font-size="8" font-weight="bold" fill="#fff">HAPPY</text>
+      <text x="50" y="97" text-anchor="middle" font-size="8" font-weight="bold" fill="#fff">BIRTHDAY</text>
+      <rect x="48" y="24" width="4" height="16" fill="#ffd43b"/>
+      <ellipse cx="50" cy="20" rx="3.5" ry="5.5" fill="#ff922b"/>
+    </svg>
+  </section>
+
+  <!-- SCREEN 5: PENGUIN HAPPY BIRTHDAY CAKE -->
+  <section id="s5" class="screen bg-softgray">
+    <!-- Cute Yellow Chick Top-Left -->
+    <svg class="doodle-tl" width="105" height="115" viewBox="0 0 110 120">
+      <polygon points="55,6 44,28 66,28" fill="#5c9ce6" stroke="#2c3e50" stroke-width="2"/>
+      <circle cx="55" cy="54" r="24" fill="#ffe066" stroke="#5c4b1c" stroke-width="2.5"/>
+      <ellipse cx="55" cy="90" rx="28" ry="24" fill="#ffe066" stroke="#5c4b1c" stroke-width="2.5"/>
+      <circle cx="47" cy="50" r="3" fill="#2c2416"/>
+      <circle cx="63" cy="50" r="3" fill="#2c2416"/>
+      <polygon points="50,56 60,56 55,63" fill="#ff922b"/>
+    </svg>
+
+    <div class="hb-red">HAPPY<br>BIRTHDAY</div>
+
+    <!-- Center Penguin Holding Cake -->
+    <div class="float-anim" style="margin: 10px 0;">
+      <svg width="240" height="215" viewBox="0 0 250 220">
+        <!-- Party Hat -->
+        <polygon points="125,8 108,42 142,42" fill="#4dabf7" stroke="#2b303a" stroke-width="2.5"/>
+        <circle cx="125" cy="7" r="5" fill="#ffd43b"/>
+        <!-- Penguin Body -->
+        <ellipse cx="125" cy="126" rx="56" ry="74" fill="#3b4252" stroke="#232730" stroke-width="3"/>
+        <ellipse cx="125" cy="136" rx="40" ry="56" fill="#f8f9fa"/>
+        <!-- Eyes & Beak -->
+        <circle cx="108" cy="84" r="4.5" fill="#1e2229"/>
+        <circle cx="142" cy="84" r="4.5" fill="#1e2229"/>
+        <ellipse cx="100" cy="93" rx="6" ry="3.5" fill="#f59f9f"/>
+        <ellipse cx="150" cy="93" rx="6" ry="3.5" fill="#f59f9f"/>
+        <polygon points="118,92 132,92 125,101" fill="#fab005" stroke="#232730" stroke-width="1.5"/>
+        <!-- Feet -->
+        <ellipse cx="104" cy="200" rx="14" ry="7" fill="#fab005" stroke="#232730" stroke-width="2"/>
+        <ellipse cx="146" cy="200" rx="14" ry="7" fill="#fab005" stroke="#232730" stroke-width="2"/>
+        <!-- Cake in Penguin's Hand -->
+        <g transform="translate(166,105)">
+          <ellipse cx="26" cy="40" rx="26" ry="6" fill="#ced4da"/>
+          <rect x="6" y="16" width="40" height="22" rx="4" fill="#74c0fc" stroke="#232730" stroke-width="2"/>
+          <rect x="24" y="2" width="4" height="13" fill="#ffd43b"/>
+          <ellipse cx="26" cy="-2" rx="3.5" ry="5" fill="#ff922b"/>
+        </g>
+        <!-- Curved Label -->
+        <text x="48" y="138" font-family="Patrick Hand, cursive" font-size="14" fill="#343a40" transform="rotate(-38 48 138)">HERE'S YOUR CAKE</text>
+      </svg>
+    </div>
+
+    <button class="back-pill" onclick="go('s3')">Back</button>
+
+    <!-- Gift Boxes Bottom-Right -->
+    <svg class="doodle-br" width="115" height="90" viewBox="0 0 120 95">
+      <rect x="10" y="34" width="46" height="46" rx="4" fill="#f8c291" stroke="#6a4c35" stroke-width="2"/>
+      <rect x="29" y="34" width="8" height="46" fill="#e55039"/>
+      <rect x="52" y="20" width="54" height="60" rx="4" fill="#fad390" stroke="#6a4c35" stroke-width="2"/>
+      <rect x="74" y="20" width="10" height="60" fill="#eb2f06"/>
+    </svg>
+  </section>
+
+  <!-- SCREEN 6: STROKE-BY-STROKE HANDWRITING BLESSING -->
+  <section id="s6" class="screen bg-cream">
+    <button class="back-pill" onclick="go('s3')">Back</button>
+    <div class="handwrite-wrap">
+      <div id="blessingOutput" class="handwrite-text"></div>
+    </div>
+  </section>
+
+  <!-- SCREEN 7: GIFT FOR YOU! (TWO KITTEN BOXES) -->
+  <section id="s7" class="screen bg-softgray">
+    <h1 class="main-heading">GIFT FOR YOU!</h1>
+
+    <div class="kitten-gifts-row">
+      <!-- Left Kitten Gift -->
+      <div class="kitten-gift-card" onclick="go('s8')">
+        <svg width="175" height="190" viewBox="0 0 180 195">
+          <!-- White Gift Box -->
+          <rect x="20" y="75" width="140" height="105" rx="6" fill="#f7f5f2" stroke="#d5cfc7" stroke-width="2"/>
+          <!-- Kitten Peeking -->
+          <polygon points="56,88 52,52 82,72" fill="#8c7d70"/>
+          <polygon points="124,88 128,52 98,72" fill="#6b5e53"/>
+          <ellipse cx="90" cy="108" rx="44" ry="38" fill="#e9e2d8"/>
+          <circle cx="74" cy="106" r="9" fill="#231c18"/>
+          <circle cx="71" cy="103" r="3" fill="#fff"/>
+          <circle cx="106" cy="106" r="9" fill="#231c18"/>
+          <circle cx="103" cy="103" r="3" fill="#fff"/>
+          <polygon points="86,117 94,117 90,122" fill="#d98296"/>
+          <!-- Big Brown Ribbon Bow on Top -->
+          <path d="M90,48 C48,12 36,56 86,52" fill="#876445" stroke="#593f28" stroke-width="2"/>
+          <path d="M90,48 C132,12 144,56 94,52" fill="#876445" stroke="#593f28" stroke-width="2"/>
+          <path d="M90,50 L62,84 L74,88 L90,58 L106,88 L118,84 Z" fill="#735338"/>
+          <circle cx="90" cy="48" r="8" fill="#593f28"/>
+        </svg>
+      </div>
+
+      <!-- Right Kitten Gift -->
+      <div class="kitten-gift-card" onclick="go('s9')">
+        <svg width="175" height="190" viewBox="0 0 180 195">
+          <rect x="20" y="75" width="140" height="105" rx="6" fill="#f7f5f2" stroke="#d5cfc7" stroke-width="2"/>
+          <polygon points="56,88 52,52 82,72" fill="#8c7d70"/>
+          <polygon points="124,88 128,52 98,72" fill="#6b5e53"/>
+          <ellipse cx="90" cy="108" rx="44" ry="38" fill="#e9e2d8"/>
+          <circle cx="74" cy="106" r="9" fill="#231c18"/>
+          <circle cx="71" cy="103" r="3" fill="#fff"/>
+          <circle cx="106" cy="106" r="9" fill="#231c18"/>
+          <circle cx="103" cy="103" r="3" fill="#fff"/>
+          <polygon points="86,117 94,117 90,122" fill="#d98296"/>
+          <path d="M90,48 C48,12 36,56 86,52" fill="#876445" stroke="#593f28" stroke-width="2"/>
+          <path d="M90,48 C132,12 144,56 94,52" fill="#876445" stroke="#593f28" stroke-width="2"/>
+          <path d="M90,50 L62,84 L74,88 L90,58 L106,88 L118,84 Z" fill="#735338"/>
+          <circle cx="90" cy="48" r="8" fill="#593f28"/>
+        </svg>
+      </div>
+    </div>
+
+    <p style="font-size: clamp(1.1rem, 2.8vw, 1.5rem); font-weight: 600; letter-spacing: 1px;">CLICK ANY GIFT TO OPEN</p>
+    <button id="toFinalBtn" class="floating-next" style="display:none;" onclick="go('s10')">Final Surprise →</button>
+  </section>
+
+  <!-- SCREEN 8: POLAROID 1 (BEST WISHES) -->
+  <section id="s8" class="screen bg-gingham">
+    <button class="back-pill" onclick="go('s7')">Back</button>
+    <div class="polaroid-stage">
+      <div class="polaroid-frame">
+        <!-- Yahan 'photo1.jpg' ki jagah apni first photo ka path ya URL daal dena -->
+        <img src="photo1.jpg" onerror="this.src='https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?w=600&q=80'" alt="Memory 1" />
+        <p class="polaroid-caption">Pretty isn't just how you look — it's how you treat people, and you do that beautifully. 💕</p>
+      </div>
+      <div class="side-wish-text">best<br>wishes</div>
+    </div>
+
+    <!-- Penguin with Balloons Bottom-Left -->
+    <svg class="doodle-bl" width="120" height="145" viewBox="0 0 130 155">
+      <line x1="88" y1="95" x2="72" y2="48" stroke="#6c757d" stroke-width="1.5"/>
+      <line x1="88" y1="95" x2="102" y2="54" stroke="#6c757d" stroke-width="1.5"/>
+      <ellipse cx="70" cy="36" rx="14" ry="18" fill="#f08080"/>
+      <ellipse cx="104" cy="42" rx="14" ry="18" fill="#74b9ff"/>
+      <ellipse cx="48" cy="112" rx="30" ry="38" fill="#3b4252"/>
+      <ellipse cx="48" cy="118" rx="20" ry="28" fill="#f8f9fa"/>
+      <circle cx="40" cy="92" r="3" fill="#1e2229"/>
+      <circle cx="56" cy="92" r="3" fill="#1e2229"/>
+      <polygon points="44,97 52,97 48,103" fill="#fab005"/>
+    </svg>
+  </section>
+
+  <!-- SCREEN 9: POLAROID 2 (IT'S YOUR BIRTHDAY) -->
+  <section id="s9" class="screen bg-gingham">
+    <button class="back-pill" onclick="go('s7')">Back</button>
+    <div class="polaroid-stage">
+      <div class="polaroid-frame" style="transform: rotate(1deg);">
+        <!-- Yahan 'photo2.jpg' ki jagah apni second photo ka path ya URL daal dena -->
+        <img src="photo2.jpg" onerror="this.src='https://images.unsplash.com/photo-1517841905240-472988babdf9?w=600&q=80'" alt="Memory 2" />
+        <p class="polaroid-caption">"Some bonds never fade — it's too real, always be a part of your smile."</p>
+      </div>
+      <div class="side-wish-text">it's your<br>birthday</div>
+    </div>
+
+    <!-- Tulip Bouquet Bottom-Left -->
+    <svg class="doodle-bl" width="110" height="130" viewBox="0 0 115 135">
+      <polygon points="24,62 88,62 56,126" fill="#f6d365" stroke="#c79c2e" stroke-width="2"/>
+      <line x1="42" y1="62" x2="36" y2="34" stroke="#40916c" stroke-width="3"/>
+      <line x1="56" y1="62" x2="56" y2="28" stroke="#40916c" stroke-width="3"/>
+      <line x1="70" y1="62" x2="76" y2="34" stroke="#40916c" stroke-width="3"/>
+      <ellipse cx="36" cy="28" rx="9" ry="13" fill="#9d4edd"/>
+      <ellipse cx="56" cy="22" rx="9" ry="13" fill="#ffd166"/>
+      <ellipse cx="76" cy="28" rx="9" ry="13" fill="#9d4edd"/>
+    </svg>
+  </section>
+
+  <!-- SCREEN 10: FINAL BEARS SCREEN -->
+  <section id="s10" class="screen bg-cream">
+    <div style="font-size: 2rem; color: #b53436; margin-bottom: 4px;">♥</div>
+    <h1 class="annoy-title">I WANT TO ANNOY YOU</h1>
+    <div id="annoyOutput" class="annoy-sub"></div>
+
+    <!-- Bottom-Left Cute Peeking Character -->
+    <svg class="doodle-bl" width="120" height="120" viewBox="0 0 120 120">
+      <circle cx="46" cy="76" r="36" fill="#f7dfd4" stroke="#7c5c4e" stroke-width="2.5"/>
+      <path d="M46,40 Q52,30 58,40" fill="none" stroke="#7c5c4e" stroke-width="2.5"/>
+      <circle cx="62" cy="72" r="3.5" fill="#3d2c24"/>
+      <ellipse cx="64" cy="80" rx="5" ry="3" fill="#f29cb3"/>
+    </svg>
+
+    <!-- Bottom-Right Hugging Bears -->
+    <svg class="doodle-br" width="180" height="145" viewBox="0 0 190 150">
+      <!-- White Bear on Top -->
+      <circle cx="110" cy="42" r="9" fill="#fff" stroke="#5c4738" stroke-width="2.5"/>
+      <circle cx="148" cy="42" r="9" fill="#fff" stroke="#5c4738" stroke-width="2.5"/>
+      <ellipse cx="129" cy="64" rx="28" ry="22" fill="#fff" stroke="#5c4738" stroke-width="2.5"/>
+      <circle cx="118" cy="62" r="3" fill="#3b2c22"/>
+      <circle cx="136" cy="62" r="3" fill="#3b2c22"/>
+      <!-- Brown Bear Below -->
+      <circle cx="96" cy="84" r="9" fill="#9c6b43" stroke="#5c4738" stroke-width="2.5"/>
+      <circle cx="134" cy="84" r="9" fill="#9c6b43" stroke="#5c4738" stroke-width="2.5"/>
+      <ellipse cx="115" cy="108" rx="34" ry="28" fill="#9c6b43" stroke="#5c4738" stroke-width="2.5"/>
+      <circle cx="105" cy="104" r="3" fill="#2b1e16"/>
+      <circle cx="123" cy="104" r="3" fill="#2b1e16"/>
+      <!-- Floating Pink Hearts -->
+      <text x="64" y="64" font-size="18" fill="#f0809c">♥</text>
+      <text x="158" y="88" font-size="16" fill="#f0809c">♥</text>
+    </svg>
+
+    <button class="back-pill" style="margin-top: 28px;" onclick="go('s1')">Replay ↺</button>
+  </section>
+
+<script>
+  const blessingLine = "May god bless you with all love, happiness and courage to achieve your dreams";
+  const annoyLine = "for the rest of my life";
+  const viewedPkg = new Set();
+  const viewedGifts = new Set();
+  let timer = null;
+
+  function go(screenId) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    const next = document.getElementById(screenId);
+    if (next) next.classList.add('active');
+
+    if (screenId === 's6') {
+      typeWriter('blessingOutput', blessingLine, 48);
+    } else if (screenId === 's10') {
+      typeWriter('annoyOutput', annoyLine, 65);
+    }
+
+    if (screenId === 's8' || screenId === 's9') {
+      viewedGifts.add(screenId);
+      if (viewedGifts.size >= 2) {
+        document.getElementById('toFinalBtn').style.display = 'inline-block';
+      }
+    }
+  }
+
+  function acceptGift() {
+    const audio = document.getElementById('bgMusic');
+    if (audio) audio.play().catch(() => {});
+    go('s3');
+  }
+
+  function togglePackage() {
+    document.getElementById('pkgStage').classList.toggle('opened');
+  }
+
+  function openPkgItem(targetScreen) {
+    viewedPkg.add(targetScreen);
+    if (viewedPkg.size >= 3) {
+      document.getElementById('toKittenGiftsBtn').style.display = 'inline-block';
+    }
+    go(targetScreen);
+  }
+
+  function typeWriter(elId, text, speed) {
+    clearInterval(timer);
+    const el = document.getElementById(elId);
+    el.textContent = '';
+    let idx = 0;
+    timer = setInterval(() => {
+      el.textContent += text.charAt(idx);
+      idx++;
+      if (idx >= text.length) clearInterval(timer);
+    }, speed);
+  }
+</script>
+</body>
+</html>
